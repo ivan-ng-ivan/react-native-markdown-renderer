@@ -1,5 +1,5 @@
 {
-  "name": "react-native-markdown-renderer",
+  "name": "@ivan.ng/react-native-markdown-renderer",
   "version": "0.1.0",
   "description": "Render Markdown content in React Native (iOS & Android) — display only.",
   "main": "./lib/module/index.js",
@@ -15,17 +15,6 @@
   "files": [
     "src",
     "lib",
-    "android",
-    "ios",
-    "cpp",
-    "*.podspec",
-    "react-native.config.js",
-    "!ios/build",
-    "!android/build",
-    "!android/gradle",
-    "!android/gradlew",
-    "!android/gradlew.bat",
-    "!android/local.properties",
     "!**/__tests__",
     "!**/__fixtures__",
     "!**/__mocks__",
@@ -42,20 +31,28 @@
   "keywords": [
     "react-native",
     "ios",
-    "android"
+    "android",
+    "markdown",
+    "markdown-renderer",
+    "markdown-view",
+    "commonmark",
+    "gfm",
+    "render-markdown",
+    "markdown-it"
   ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ivan-ng-ivan/react-native-markdown-renderer.git"
   },
-  "author": "ivan-ng-ivan <35828230+ivan-ng-ivan@users.noreply.github.com> (https://github.com/ivan-ng-ivan)",
+  "author": "ivan-ng-ivan (https://github.com/ivan-ng-ivan)",
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/ivan-ng-ivan/react-native-markdown-renderer/issues"
   },
   "homepage": "https://github.com/ivan-ng-ivan/react-native-markdown-renderer#readme",
   "publishConfig": {
-    "registry": "https://registry.npmjs.org/"
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
   },
   "devDependencies": {
     "@eslint/compat": "^2.1.0",
@@ -65,6 +62,7 @@
     "@react-native/babel-preset": "0.81.0",
     "@react-native/eslint-config": "0.85.0",
     "@react-native/jest-preset": "0.85.0",
+    "@types/markdown-it": "^14.1.2",
     "@types/react": "^19.1.0",
     "del-cli": "^7.0.0",
     "eslint": "^9.39.4",
@@ -111,7 +109,7 @@
       "customExportConditions": [
         "require",
         "react-native",
-        "<%- project.sourceCondition -%>"
+        "react-native-markdown-renderer-source"
       ]
     },
     "modulePathIgnorePatterns": [
@@ -134,5 +132,9 @@
       "eslint"
     ],
     "version": "0.63.0"
+  },
+  "dependencies": {
+    "lowlight": "^3.3.0",
+    "markdown-it": "^14.3.0"
   }
 }
