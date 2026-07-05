@@ -74,6 +74,37 @@ function firstOnPress(
   return found;
 }
 
+/** Collect every `textAlign` value found in the element tree's styles. */
+function collectTextAligns(node: unknown): string[] {
+  const out: string[] = [];
+  const visitStyle = (style: unknown): void => {
+    if (Array.isArray(style)) {
+      style.forEach(visitStyle);
+    } else if (style && typeof style === 'object') {
+      const ta = (style as { textAlign?: unknown }).textAlign;
+      if (typeof ta === 'string') {
+        out.push(ta);
+      }
+    }
+  };
+  const recurse = (n: unknown): void => {
+    if (n == null || typeof n === 'boolean') {
+      return;
+    }
+    if (Array.isArray(n)) {
+      n.forEach(recurse);
+      return;
+    }
+    if (typeof n === 'object' && 'props' in n) {
+      const el = n as { props: { style?: unknown; children?: unknown } };
+      visitStyle(el.props?.style);
+      recurse(el.props?.children);
+    }
+  };
+  recurse(node);
+  return out;
+}
+
 describe('renderTokens', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -83,6 +114,13 @@ describe('renderTokens', () => {
     const tree = render('# Hello world');
     expect(textOf(tree)).toContain('Hello world');
     expect(countType(tree, Text)).toBeGreaterThan(0);
+  });
+
+  it('renders all six heading levels', () => {
+    for (let level = 1; level <= 6; level += 1) {
+      const tree = render(`${'#'.repeat(level)} Level ${level}`);
+      expect(textOf(tree)).toContain(`Level ${level}`);
+    }
   });
 
   it('renders emphasis, strikethrough, and inline code text', () => {
@@ -119,6 +157,65 @@ describe('renderTokens', () => {
     expect(text).not.toContain('[ ]');
   });
 
+  it('renders nested lists including the inner items', () => {
+    const text = textOf(render('- outer\n  - inner1\n  - inner2'));
+    expect(text).toContain('outer');
+    expect(text).toContain('inner1');
+    expect(text).toContain('inner2');
+  });
+
+  it('renders ordered lists starting from a custom index', () => {
+    const text = textOf(render('3. three\n4. four'));
+    expect(text).toContain('3.');
+    expect(text).toContain('4.');
+    expect(text).toContain('three');
+    expect(text).toContain('four');
+  });
+
+  it('renders a horizontal rule as a View', () => {
+    const before = countType(render('just text'), View);
+    const after = countType(render('text\n\n---\n\nmore'), View);
+    expect(after).toBeGreaterThan(before);
+  });
+
+  it('renders an indented code block', () => {
+    const text = textOf(render('    const y = 2;'));
+    expect(text).toContain('const y = 2;');
+  });
+
+  it('renders a hard line break as a newline', () => {
+    const text = textOf(render('line one  \nline two'));
+    expect(text).toContain('\n');
+    expect(text).toContain('line one');
+    expect(text).toContain('line two');
+  });
+
+  it('renders emphasis nested inside a link and keeps it pressable', () => {
+    const spy = jest
+      .spyOn(Linking, 'openURL')
+      .mockResolvedValue(undefined as never);
+    const tree = render('[**bold link**](https://example.com)');
+    expect(textOf(tree)).toContain('bold link');
+    firstOnPress(tree)?.();
+    expect(spy).toHaveBeenCalledWith('https://example.com');
+  });
+
+  it('makes a linkified bare URL pressable', () => {
+    const spy = jest
+      .spyOn(Linking, 'openURL')
+      .mockResolvedValue(undefined as never);
+    firstOnPress(render('see https://example.com here'))?.();
+    expect(spy).toHaveBeenCalledWith('https://example.com');
+  });
+
+  it('opens safe mailto links on press', () => {
+    const spy = jest
+      .spyOn(Linking, 'openURL')
+      .mockResolvedValue(undefined as never);
+    firstOnPress(render('[mail](mailto:hi@example.com)'))?.();
+    expect(spy).toHaveBeenCalledWith('mailto:hi@example.com');
+  });
+
   it('renders blockquotes inside a View', () => {
     const tree = render('> quoted');
     expect(textOf(tree)).toContain('quoted');
@@ -132,6 +229,13 @@ describe('renderTokens', () => {
     expect(text).toContain('H2');
     expect(text).toContain('a');
     expect(text).toContain('b');
+  });
+
+  it('applies column alignment to table cells', () => {
+    const tree = render('| a | b |\n| :-- | --: |\n| 1 | 2 |');
+    const aligns = collectTextAligns(tree);
+    expect(aligns).toContain('left');
+    expect(aligns).toContain('right');
   });
 
   it('renders fenced code text via the fallback path', () => {
